@@ -47,9 +47,9 @@ except Exception:
 # Initialize Extensions
 db.init_app(app)
 
-# If running on a serverless platform with a fresh /tmp sqlite DB, ensure tables exist
+# Ensure DB tables exist on serverless platforms or first-boot container deploys
 try:
-    if os.environ.get('VERCEL'):
+    if os.environ.get('VERCEL') or os.environ.get('AUTO_INIT_DB') == 'true':
         with app.app_context():
             db.create_all()
 except Exception:

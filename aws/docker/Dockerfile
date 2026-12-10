@@ -56,6 +56,7 @@ USER appuser
 # Flask and Gunicorn environment variables
 ENV FLASK_APP=app.py \
     FLASK_ENV=production \
+    AUTO_INIT_DB=true \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000
