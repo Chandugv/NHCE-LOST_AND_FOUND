@@ -2,7 +2,7 @@
 
 A production-grade web application for New Horizon College of Engineering (NHCE) that lets students report and recover lost items. Built with a glassmorphic UI, Smart Matching NLP engine, and a fully automated AWS CI/CD pipeline.
 
-[![CI/CD Pipeline](https://github.com/Chandugv/NHCE-LOST_AND_FOUND/actions/workflows/aws-deploy.yml/badge.svg)](https://github.com/Chandugv/NHCE-LOST_AND_FOUND/actions/workflows/aws-deploy.yml)
+[![CI/CD Pipeline](https://github.com/Chandugv/NHCE-LOST_AND_FOUND/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Chandugv/NHCE-LOST_AND_FOUND/actions/workflows/ci-cd.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/flask-3.0-green.svg)](https://flask.palletsprojects.com/)
 [![Tests](https://img.shields.io/badge/tests-41%20passed-brightgreen)](tests/)
@@ -45,7 +45,7 @@ A production-grade web application for New Horizon College of Engineering (NHCE)
                         │                                                               │
    Browser / NHCE       │   ┌──────────────┐     ┌──────────────────────────────────┐  │
    Campus Users  ──────►│──►│   Internet   │────►│  Application Load Balancer (ALB) │  │
-                        │   │   Gateway    │     │  (Multi-AZ, HTTP:80 → 8000)      │  │
+                        │   │   Gateway    │     │  (Multi-AZ, HTTP:8080 → 8000)    │  │
                         │   └──────────────┘     └────────────┬─────────────────────┘  │
                         │                                      │                        │
                         │              ┌───────────────────────┼────────────────────┐   │
@@ -62,24 +62,24 @@ A production-grade web application for New Horizon College of Engineering (NHCE)
                         │            │          Private Subnets (10.0.10/11.0/24)    │  │
                         │            │                                               │  │
                         │            │   ┌───────────────────┐  ┌────────────────┐  │  │
-                        │            │   │  RDS PostgreSQL    │  │  S3 Bucket     │  │  │
+                        │            │   │  RDS PostgreSQL    │  │  S3 Buckets    │  │  │
                         │            │   │  db.t3.micro       │  │  (Images)      │  │  │
-                        │            │   │  Multi-AZ standby  │  │  (Static)      │  │  │
+                        │            │   │  Encrypted, 20 GB  │  │  (Static+Logs) │  │  │
                         │            │   └───────────────────┘  └────────────────┘  │  │
                         │            └───────────────────────────────────────────────┘  │
                         │                                                               │
                         │   ┌─────────────────────────────────────────────────────┐    │
-                        │   │  CloudWatch: Dashboard · 6 Alarms · Log Groups      │    │
+                        │   │  CloudWatch: 1 Dashboard · 8 Alarms · 4 Log Groups  │    │
                         │   └─────────────────────────────────────────────────────┘    │
                         └─────────────────────────────────────────────────────────────┘
 
    GitHub Actions CI/CD Pipeline
    ───────────────────────────────
    Push to main → Lint (flake8) → Test (41 pytest cases) →
-   Docker Build → ECR Push → ASG Rolling Deploy → Health Check
+   Docker Build Check → ECR Push + Trivy Scan → ASG Rolling Deploy → Health Check
 ```
 
-> **Interactive diagram:** [Open in draw.io](https://app.diagrams.net/) and import `aws/architecture.drawio` (see below for export link once deployed).
+> **Editable draw.io diagram:** [`aws/architecture.drawio`](aws/architecture.drawio) — open in [diagrams.net](https://app.diagrams.net/) (`File → Open from → GitHub` or upload locally).
 
 ---
 
@@ -87,36 +87,35 @@ A production-grade web application for New Horizon College of Engineering (NHCE)
 
 | Service | Purpose | Tier |
 |---|---|---|
-| **VPC** | Isolated network with public (ALB) and private (EC2 + RDS) subnets across 2 AZs | — |
-| **EC2 (t3.micro)** | Runs the Dockerised Flask + Gunicorn app | Free Tier eligible |
-| **Auto Scaling Group** | Maintains 1–4 instances; rolling deploys via Instance Refresh | — |
-| **Application Load Balancer** | HTTPS termination, health checks, distributes traffic across AZs | — |
+| **VPC + NAT Gateway** | Isolated network with public (ALB, NAT) and private (EC2 + RDS) subnets across 2 AZs + VPC Flow Logs | NAT GW billed hourly |
+| **EC2 (t3.micro)** | Runs the Dockerised Flask + Gunicorn app on port 8000 | Free Tier eligible |
+| **Auto Scaling Group** | Maintains 1–4 instances (desired 2); CPU scale-out/in policies + Instance Refresh | — |
+| **Application Load Balancer** | Health checks (`GET /`), sticky sessions, HTTP:8080 forward & HTTP:80 → 443 redirect | Free Tier (750 h + 15 LCU) |
 | **Amazon ECR** | Stores Docker images pushed by the GitHub Actions pipeline | Free Tier eligible |
-| **RDS PostgreSQL (db.t3.micro)** | Managed relational database with automated backups | Free Tier eligible |
-| **S3** | Image uploads (private bucket) + static assets (public bucket) | Free Tier eligible |
-| **IAM** | EC2 instance profile with least-privilege roles for ECR, S3, SSM, CloudWatch | — |
-| **SSM Parameter Store** | Stores secrets (DB password, Flask secret key) — no plaintext env vars | Free |
-| **CloudWatch** | 1 dashboard · 6 metric alarms · 3 log groups (app, errors, ALB) | Free Tier eligible |
-| **GitHub Actions** | CI/CD: Lint → Test → Build → Push → Deploy (3-job pipeline) | 2 000 min/month free |
+| **RDS PostgreSQL (db.t3.micro)** | Managed PostgreSQL 15.4, encrypted storage, 7-day automated backups & Performance Insights | Free Tier eligible |
+| **S3** | Image uploads (private, versioned, KMS/AES256) + static assets & ALB access logs | Free Tier eligible |
+| **IAM** | EC2 instance profile, RDS enhanced monitoring role, VPC Flow Logs role | Free |
+| **SSM Parameter Store** | Stores secrets (DB password, Flask secret key, mail password) securely | Free |
+| **CloudWatch** | 1 dashboard · 8 metric alarms (6 app/ALB/RDS + 2 ASG scaling) · 4 log groups | Free Tier eligible |
+| **GitHub Actions** | CI/CD: Lint → Test → Docker Build → ECR Push & Trivy → ASG Rolling Deploy | 2 000 min/month free |
 
 ---
 
 ### Monthly Cost Estimate (Mumbai region, ap-south-1)
 
-> Assumes Free Tier is active (first 12 months). After Free Tier, estimated spend for a **single t3.micro EC2 + db.t3.micro RDS** is ~\$25–35 USD/month.
+> Assumes AWS Free Tier is active (first 12 months). Note: **NAT Gateway** is not included in the Free Tier (~\$0.045/hr = ~\$32/month if left running continuously); destroying immediately after demo keeps real cost under **\$1–2** for a short live session.
 
-| Resource | Free Tier | After Free Tier / month |
+| Resource | Free Tier (12 mo) | After Free Tier / month |
 |---|---|---|
-| EC2 t3.micro (750 h) | ✅ Free | ~\$8.50 |
-| RDS db.t3.micro (750 h, 20 GB) | ✅ Free | ~\$14.00 |
-| ALB (15 LCU) | Partial | ~\$6.00 |
-| S3 (5 GB + 20K requests) | ✅ Free | ~\$0.25 |
-| ECR (500 MB) | ✅ Free | ~\$0.05 |
-| CloudWatch (Basic) | ✅ Free | ~\$0 |
-| Data Transfer (1 GB out) | ✅ Free | ~\$0.10 |
-| **Total** | **\$0** | **~\$29/month** |
+| EC2 `t3.micro` (1–2 instances) | ✅ 750 h free | ~\$8.50 – \$17.00 |
+| RDS `db.t3.micro` (750 h, 20 GB) | ✅ Free | ~\$14.00 |
+| ALB (750 h + LCU) | ✅ 750 h free | ~\$16.00 |
+| NAT Gateway (1 AZ, ~10 GB) | ~\$33.00 | ~\$33.00 |
+| S3 + ECR + CloudWatch | ✅ Free | ~\$1.00 |
+| **Total (continuous 24/7)** | **~\$33/month** | **~\$72–81/month** |
+| **Short demo run (a few hours + `terraform destroy`)** | **< \$1** | **< \$1** |
 
-> 💡 Run `terraform destroy` after demoing to avoid charges. All resources are tagged `Project=NHCE-LostAndFound` for easy cost tracking in AWS Cost Explorer.
+> 💡 Run `terraform destroy` right after taking screenshots to avoid ongoing NAT Gateway / ALB charges. All resources are tagged `Project=NHCE-LostAndFound` for easy cost tracking in AWS Cost Explorer.
 
 ---
 
@@ -159,16 +158,13 @@ terraform plan -out=tfplan
 terraform apply tfplan
 ```
 
-Terraform manages **~30 resources** across VPC, EC2, RDS, ALB, S3, ECR, IAM, and CloudWatch.
+Terraform defines **69 resource blocks (73 managed AWS resources)** across VPC, EC2/ASG, RDS, ALB, S3, ECR, IAM, SSM, and CloudWatch.
 
-#### 4 — Add GitHub Secrets for the Pipeline
+#### 4 — Add GitHub Secrets & Enable Deploy Variable
 
-In your repo → Settings → Secrets and variables → Actions, add:
-
-| Secret | Value |
-|---|---|
-| `AWS_ACCESS_KEY_ID` | From IAM user with ECR + EC2 + ELB permissions |
-| `AWS_SECRET_ACCESS_KEY` | Corresponding secret |
+In your repo → **Settings → Secrets and variables → Actions**:
+- **Secrets:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+- **Variables:** set `AWS_DEPLOY_ENABLED` = `true` (or trigger via `workflow_dispatch` with `deploy=true`)
 
 #### 5 — Push and Watch the Pipeline
 
@@ -189,34 +185,38 @@ terraform destroy
 ## CI/CD Pipeline 🔄
 
 ```
-Push to main
+Push to main / Pull Request
      │
      ▼
 ┌─────────────────────────────┐
-│  Job 1: Lint & Test         │
+│  Job 1: Lint and Test       │
 │  • flake8 syntax check      │
 │  • 41 pytest cases          │  ← tests/ folder
-│    (SQLite in-memory, ~2 s) │
+│    (SQLite in-memory, ~1 s) │
 └────────────┬────────────────┘
              │ pass
              ▼
 ┌─────────────────────────────┐
-│  Job 2: Build & Push        │
-│  • docker build             │
-│  • Push to Amazon ECR       │
-│  • Trivy vulnerability scan │
+│  Job 2: Docker Build Check  │
+│  • docker build (no AWS)    │
 └────────────┬────────────────┘
-             │ pass (main only)
+             │ pass (when AWS_DEPLOY_ENABLED=true)
              ▼
 ┌─────────────────────────────┐
-│  Job 3: Rolling Deploy      │
+│  Job 3: Build & Push to ECR │
+│  • Push image to Amazon ECR │
+│  • Trivy vulnerability scan │
+└────────────┬────────────────┘
+             │ pass
+             ▼
+┌─────────────────────────────┐
+│  Job 4: Deploy to AWS EC2   │
 │  • ASG Instance Refresh     │
-│  • Wait for Successful      │
-│  • ALB health check         │
+│  • ALB /health check        │
 └─────────────────────────────┘
 ```
 
-Workflow file: [`.github/workflows/aws-deploy.yml`](.github/workflows/aws-deploy.yml)
+Workflow file: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 
 ---
 
@@ -277,10 +277,11 @@ NHCE-LOST_AND_FOUND/
 │   ├── terraform/          # Full IaC — VPC, EC2, ALB, RDS, S3, CloudWatch
 │   ├── docker/             # Dockerfile & docker-compose
 │   ├── scripts/            # deploy.sh, rollback.sh, health_check.sh
+│   ├── architecture.drawio # Editable draw.io architecture diagram
 │   └── DEPLOYMENT_GUIDE.md
 ├── .github/
 │   └── workflows/
-│       └── aws-deploy.yml  # CI/CD pipeline (Lint → Test → Build → Deploy)
+│       └── ci-cd.yml       # CI/CD pipeline (Lint → Test → Docker → Deploy)
 ├── templates/              # Jinja2 HTML templates
 └── static/                 # CSS, images
 ```
@@ -298,7 +299,7 @@ NHCE-LOST_AND_FOUND/
 - [x] Terraform IaC for all AWS resources
 - [x] GitHub Actions pipeline — Lint → Test → Build → ECR Push → Rolling Deploy
 - [x] 41 pytest cases covering routes, models, and smart matching
-- [x] CloudWatch dashboard with 6 metric alarms
+- [x] CloudWatch dashboard with 8 metric alarms & 4 log groups
 - [ ] Live URL — pending `terraform apply`
 - [ ] Screenshots (CloudWatch, ALB, Actions run)
 - [ ] Resume metrics (deploy time, # Terraform resources, # alarms)

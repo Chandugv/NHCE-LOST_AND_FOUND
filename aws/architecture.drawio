@@ -1,0 +1,133 @@
+<mxfile host="app.diagrams.net" modified="2026-12-01T14:40:00.000Z" agent="draw.io" version="24.0.0">
+  <diagram id="nhce-aws-arch" name="NHCE Lost and Found AWS Architecture">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title" value="NHCE Lost &amp; Found — AWS Production Architecture (ap-south-1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=20;fontStyle=1;fontColor=#1A202C;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="760" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Users -->
+        <mxCell id="users" value="Campus Users&#xa;(Browser)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF8FF;strokeColor=#3182CE;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="340" width="130" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- AWS Cloud Box -->
+        <mxCell id="aws_cloud" value="AWS Cloud — ap-south-1 (Mumbai)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="220" y="80" width="900" height="620" as="geometry"/>
+        </mxCell>
+
+        <!-- VPC Box -->
+        <mxCell id="vpc" value="VPC (10.0.0.0/16) — VPC Flow Logs Enabled" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#FFFFFF;strokeColor=#2B6CB0;strokeWidth=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="245" y="125" width="660" height="550" as="geometry"/>
+        </mxCell>
+
+        <!-- Internet Gateway -->
+        <mxCell id="igw" value="Internet Gateway&#xa;(IGW)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6FFFA;strokeColor=#2C7A7B;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="265" y="340" width="120" height="65" as="geometry"/>
+        </mxCell>
+
+        <!-- Public Subnets -->
+        <mxCell id="pub_subnet" value="Public Subnets (10.0.1.0/24, 10.0.2.0/24) — 2 AZs" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fillColor=#F0FFF4;strokeColor=#38A169;dashed=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="415" y="165" width="465" height="165" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="alb" value="Application Load Balancer (ALB)&#xa;HTTP:8080 -> TG:8000 | HTTP:80 -> HTTPS:443&#xa;Health Check: GET /" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C6F6D5;strokeColor=#2F855A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="215" width="250" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="nat" value="NAT Gateway + EIP&#xa;(Private outbound traffic)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEFCBF;strokeColor=#B7791F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="720" y="220" width="140" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Private Subnets -->
+        <mxCell id="priv_subnet" value="Private Subnets (10.0.10.0/24, 10.0.11.0/24) — 2 AZs" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fillColor=#EBF8FF;strokeColor=#3182CE;dashed=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="415" y="360" width="465" height="295" as="geometry"/>
+        </mxCell>
+
+        <!-- ASG -->
+        <mxCell id="asg" value="Auto Scaling Group (min 1, desired 2, max 4)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fillColor=#FFFFFF;strokeColor=#4A5568;dashed=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="435" y="395" width="425" height="125" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ec2_a" value="EC2 t3.micro (AZ-a)&#xa;Docker: Gunicorn + Flask&#xa;Port 8000" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEEBC8;strokeColor=#DD6B20;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="455" y="430" width="180" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ec2_b" value="EC2 t3.micro (AZ-b)&#xa;Docker: Gunicorn + Flask&#xa;Port 8000" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEEBC8;strokeColor=#DD6B20;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="430" width="180" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- RDS -->
+        <mxCell id="rds" value="RDS PostgreSQL 15.4&#xa;(db.t3.micro, encrypted, 20GB)&#xa;7-day backups + Perf Insights" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#E9D8FD;strokeColor=#6B46C1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="530" y="545" width="230" height="95" as="geometry"/>
+        </mxCell>
+
+        <!-- Managed AWS Services outside VPC -->
+        <mxCell id="ecr" value="Amazon ECR&#xa;Docker Images&#xa;(nhce-laf-app)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FED7D7;strokeColor=#C53030;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="935" y="165" width="160" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s3" value="Amazon S3&#xa;- Images Bucket (private)&#xa;- Static + ALB Logs Bucket" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C6F6D5;strokeColor=#276749;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="935" y="270" width="160" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ssm" value="SSM Parameter Store &amp; IAM&#xa;- DB Password&#xa;- Flask Secret Key" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDF2F7;strokeColor=#4A5568;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="935" y="385" width="160" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="cw" value="Amazon CloudWatch&#xa;- 1 Dashboard&#xa;- 8 Alarms (ALB/EC2/RDS)&#xa;- 4 Log Groups" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF4FF;strokeColor=#3C366B;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="935" y="500" width="160" height="95" as="geometry"/>
+        </mxCell>
+
+        <!-- GitHub Actions CI/CD Box -->
+        <mxCell id="cicd" value="GitHub Actions CI/CD (.github/workflows/ci-cd.yml)&#xa;1. Lint (flake8) &amp; Test (41 pytest cases)  ->  2. Docker Build Check  ->  3. ECR Push &amp; Trivy Scan  ->  4. ASG Instance Refresh &amp; ALB /health Check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDF2F7;strokeColor=#2D3748;strokeWidth=2;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="730" width="900" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- Connectors -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;" edge="1" parent="1" source="users" target="igw">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;" edge="1" parent="1" source="igw" target="alb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;" edge="1" parent="1" source="alb" target="ec2_a">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;" edge="1" parent="1" source="alb" target="ec2_b">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;" edge="1" parent="1" source="ec2_a" target="rds">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;" edge="1" parent="1" source="ec2_b" target="rds">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="ec2_b" target="ecr">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="ec2_b" target="s3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="ec2_b" target="ssm">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="ec2_b" target="cw">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=2;strokeColor=#C53030;" edge="1" parent="1" source="cicd" target="ecr">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1150" y="767"/>
+              <mxPoint x="1150" y="202"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
