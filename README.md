@@ -2,11 +2,14 @@
 
 A production-grade web application for New Horizon College of Engineering (NHCE) that lets students report and recover lost items. Built with a glassmorphic UI, Smart Matching NLP engine, and a fully automated AWS CI/CD pipeline.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel)](https://nhce-lost-and-found.vercel.app)
 [![CI/CD Pipeline](https://github.com/Chandugv/NHCE-LOST_AND_FOUND/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Chandugv/NHCE-LOST_AND_FOUND/actions/workflows/ci-cd.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/flask-3.0-green.svg)](https://flask.palletsprojects.com/)
 [![Tests](https://img.shields.io/badge/tests-41%20passed-brightgreen)](tests/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> **Live App (Vercel):** https://nhce-lost-and-found.vercel.app *(serverless `/tmp` SQLite demo; full production stack defined in `aws/terraform/`)*
 
 ---
 
@@ -300,6 +303,7 @@ NHCE-LOST_AND_FOUND/
 - [x] GitHub Actions pipeline — Lint → Test → Build → ECR Push → Rolling Deploy
 - [x] 41 pytest cases covering routes, models, and smart matching
 - [x] CloudWatch dashboard with 8 metric alarms & 4 log groups
-- [ ] Live URL — pending `terraform apply`
+- [x] Live demo URL on Vercel (`https://nhce-lost-and-found.vercel.app`)
+- [ ] AWS live URL — pending `terraform apply`
 - [ ] Screenshots (CloudWatch, ALB, Actions run)
 - [ ] Resume metrics (deploy time, # Terraform resources, # alarms)
